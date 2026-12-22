@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생일 케이크 추천</title>
+<meta name="claude:search" content="생년월일을 숫자로 입력하면 어울리는 생일 케이크를 추천해 주는 한국어 페이지. 월과 일로 48가지 중 케이크 종류를, 일로 장식을, 생년월일 전체로 3단, 하트, 별 등 12가지 모양을 정하고 케이크 그림을 보여 준다. 첫 화면은 가랜드, 풍선, 촛불 켠 케이크가 있는 파스텔톤 생일파티 장면이다. Birthday cake recommender, cake picker by birth date.">
+<style>
+  :root { --bg: #d9e8f6; --ink: #43264f; --btn: #c2255c; color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; padding: 40px 20px 56px;
+    background: var(--bg); color: var(--ink);
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    line-height: 1.6; word-break: keep-all; transition: background-color .5s;
+  }
+  main { max-width: 460px; margin: 0 auto; }
+  h1 { font-size: clamp(1.8rem, 8vw, 2.5rem); line-height: 1.25; letter-spacing: -.03em; font-weight: 800; }
+  .lead { margin: 10px 0 26px; }
+  [hidden] { display: none !important; }
+  label { display: block; font-weight: 700; margin-bottom: 8px; }
+  input, button { width: 100%; min-height: 52px; font: inherit; border-radius: 12px; }
+  .notice { margin-bottom: 20px; padding: 14px 16px; background: #fff; border-radius: 12px; font-weight: 700; }
+  input::placeholder { color: #6b7188; }
+  input { min-width: 0; padding: 0 16px; font-size: 1.25rem; letter-spacing: .04em; -webkit-appearance: none; appearance: none; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+  button { margin-top: 12px; border: 0; background: var(--btn); color: #fff; font-weight: 700; cursor: pointer; }
+  button:hover { background: #a01b4a; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--btn); outline-offset: 3px; }
+  #error { color: #a3142c; font-weight: 700; margin-top: 10px; }
+  #error:empty { display: none; }
+  #back { margin-top: 24px; }
+  h2:focus { outline: none; }
+  #cake svg { display: block; width: 100%; height: auto; }
+  #date { margin-top: 12px; font-weight: 700; }
+  h2 { font-size: clamp(1.6rem, 7vw, 2.1rem); line-height: 1.3; letter-spacing: -.02em; }
+  #desc { margin: 8px 0 20px; }
+  dl { display: grid; grid-template-columns: auto 1fr; border-top: 2px solid var(--ink); }
+  dt, dd { padding: 11px 0; border-bottom: 1px solid rgba(67,38,79,.25); }
+  dt { font-weight: 700; padding-right: 22px; }
+  @media (prefers-reduced-motion: reduce) { body { transition: none; } }
+
+  /* 첫 화면: 생일파티 */
+  body.party { padding: 0; background-color: #ffe0ea;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg opacity='.9'%3E%3Ccircle cx='22' cy='30' r='4' fill='%23fff'/%3E%3Ccircle cx='120' cy='18' r='3.5' fill='%23ffd76e'/%3E%3Ccircle cx='70' cy='96' r='3.5' fill='%23a9e3cf'/%3E%3Ccircle cx='158' cy='120' r='4' fill='%23fff'/%3E%3Crect x='96' y='58' width='12' height='5' rx='2.5' fill='%23c9b6f5' transform='rotate(35 96 58)'/%3E%3Crect x='28' y='140' width='12' height='5' rx='2.5' fill='%23ffd76e' transform='rotate(-30 28 140)'/%3E%3Crect x='150' y='62' width='12' height='5' rx='2.5' fill='%23ff9dbb' transform='rotate(70 150 62)'/%3E%3Crect x='104' y='158' width='12' height='5' rx='2.5' fill='%239fd3f5' transform='rotate(15 104 158)'/%3E%3C/g%3E%3C/svg%3E"); }
+  .party main { max-width: none; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  #intro { text-align: center; }
+  #flags { height: 66px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='66'%3E%3Cpath d='M0 6Q120 40 240 6' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cg stroke-linejoin='round' stroke-width='5'%3E%3Cpath d='M12 12L48 20L25 48Z' fill='%23ff9dbb' stroke='%23ff9dbb'/%3E%3Cpath d='M70 23L106 25L87 57Z' fill='%23ffe08a' stroke='%23ffe08a'/%3E%3Cpath d='M134 25L170 23L153 57Z' fill='%23a9e3cf' stroke='%23a9e3cf'/%3E%3Cpath d='M192 20L228 12L215 48Z' fill='%23c9b6f5' stroke='%23c9b6f5'/%3E%3C/g%3E%3C/svg%3E") center top repeat-x; }
+  #intro h1 { padding: 6px 16px 0; font-size: clamp(1.75rem, 8.4vw, 2.6rem); -webkit-text-stroke: 8px #fff; paint-order: stroke fill; stroke-linejoin: round; }
+  #intro h1:focus { outline: none; }
+  #intro .lead { margin: 6px 16px 0; font-weight: 700; -webkit-text-stroke: 6px #ffe0ea; paint-order: stroke fill; stroke-linejoin: round; }
+  #scene { position: relative; z-index: 1; max-width: 420px; margin: 4px auto -44px; }
+  #scene svg { display: block; width: 100%; height: auto; }
+  #start { flex: 1; padding: 78px 20px 36px;
+    background: radial-gradient(circle at 14px 0, #fff 13px, transparent 14px) 0 48px / 28px 15px repeat-x, linear-gradient(#f3ecff 0 48px, #dccdfb 48px); }
+  #start > * { max-width: 420px; margin-left: auto; margin-right: auto; }
+  #start label { text-align: center; }
+  #start input, #start button { display: block; border-radius: 999px; }
+  #start input { border-color: var(--btn); text-align: center; }
+  #error { text-align: center; }
+  .float { animation: float 4s ease-in-out infinite alternate; }
+  .float.late { animation-delay: -2s; }
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame .7s ease-in-out infinite alternate; }
+  @keyframes float { to { transform: translateY(-7px); } }
+  @keyframes flame { to { transform: scale(.88, 1.12); } }
+  @media (prefers-reduced-motion: reduce) { .float, .flame { animation: none; } }
+</style>
+</head>
+<body class="party">
+<main>
+  <div id="intro">
+    <div id="flags"></div>
+    <h1 tabindex="-1">내 생일에 어울리는 케이크는?</h1>
+    <p class="lead">생년월일을 입력하면 케이크를 골라 드려요</p>
+    <div id="scene"></div>
+  </div>
+
+  <section id="start">
+    <noscript><p class="notice">지금은 미리보기 화면이라 추천 기능이 작동하지 않아요. 이 파일을 Chrome이나 Safari 같은 브라우저에서 열어 주세요.</p></noscript>
+    <label for="birth">생년월일 8자리</label>
+    <input id="birth" type="text" inputmode="numeric" maxlength="10" placeholder="예: 20000305" autocomplete="off" aria-describedby="error">
+    <p id="error" role="alert"></p>
+    <button id="go" type="button">케이크 추천받기</button>
+  </section>
+
+  <section id="result" hidden>
+    <div id="cake"></div>
+    <p id="date"></p>
+    <h2 id="name" tabindex="-1"></h2>
+    <p id="desc"></p>
+    <dl>
+      <dt>종류</dt><dd id="flavor"></dd>
+      <dt>장식</dt><dd id="topping"></dd>
+      <dt>모양</dt><dd id="shape"></dd>
+    </dl>
+    <button id="back" type="button">다른 생일 입력하기</button>
+  </section>
+</main>
+
+<script>
+// 태어난 월과 일 → 케이크 종류 (12달 × 4가지 = 48가지). 추천 내용을 바꾸려면 여기를 수정하세요.
+// 1일은 첫 번째, 2일은 두 번째, 3일은 세 번째, 4일은 네 번째, 5일은 다시 첫 번째 케이크
+// 각 줄: [이름, 설명, 옆면 색, 크림 색, 장식 색]
+const MONTHS = [
+  { bg: "#dfe1ea", cakes: [
+    ["흑임자 크림 케이크", "고소한 흑임자 크림이 한겨울 생일을 차분하게 채워 줘요.", "#8b8791", "#f4f1ec", "#3d3a45"],
+    ["유자 케이크", "향긋한 유자청으로 새해 첫 달을 상큼하게 열어 보세요.", "#f6d860", "#fffbe8", "#eda81c"],
+    ["티라미수 케이크", "차가운 마스카르포네와 진한 커피가 겨울밤에 잘 어울려요.", "#c79a6b", "#f8ecd6", "#5a3522"],
+    ["인절미 케이크", "콩고물을 듬뿍 묻혀 포근하고 고소한 맛이에요.", "#dcb877", "#fbf0d6", "#a8742f"]] },
+  { bg: "#f3d9d6", cakes: [
+    ["초콜릿 가나슈 케이크", "진한 가나슈를 두른 케이크로, 추운 2월에 달콤하게 어울려요.", "#6b3f2e", "#3b2019", "#d8435b"],
+    ["라즈베리 초콜릿 케이크", "새콤한 라즈베리가 초콜릿의 진한 맛을 산뜻하게 잡아 줘요.", "#5a2f2a", "#f3a5b8", "#c2184b"],
+    ["한라봉 케이크", "겨울에 달게 익은 한라봉으로 과즙이 가득해요.", "#ffb057", "#fff6e6", "#f27c14"],
+    ["화이트초콜릿 케이크", "눈처럼 하얀 초콜릿이 부드럽게 녹아내려요.", "#fbeed3", "#ffffff", "#d8435b"]] },
+  { bg: "#fbc9d1", cakes: [
+    ["딸기 생크림 케이크", "봄을 여는 생일에는 새콤한 딸기와 가벼운 생크림이 제격이에요.", "#ffd9de", "#ffffff", "#e0354b"],
+    ["쑥 케이크", "봄에 돋은 쑥의 향긋함을 폭신한 시트에 담았어요.", "#86996a", "#f4f3e2", "#5d7043"],
+    ["딸기 초콜릿 케이크", "딸기와 초콜릿, 실패 없는 두 가지 맛을 한 번에 즐겨요.", "#6d4031", "#ffe3e7", "#e0354b"],
+    ["레몬 케이크", "톡 쏘는 레몬 향이 나른한 봄날을 깨워 줘요.", "#ffe56e", "#fffdf0", "#f2c40f"]] },
+  { bg: "#ddd4ef", cakes: [
+    ["얼그레이 케이크", "은은한 홍차 향이 꽃 피는 4월의 오후와 잘 맞아요.", "#d9b88f", "#fbf1e0", "#8c6bb8"],
+    ["벚꽃 케이크", "연분홍 크림으로 벚꽃 만개한 거리를 옮겨 왔어요.", "#f9bfd0", "#fff2f6", "#e5779a"],
+    ["당근 케이크", "계피 향 나는 시트와 크림치즈가 든든하고 포근해요.", "#c98546", "#fdf6e8", "#ee7a26"],
+    ["라벤더 허니 케이크", "라벤더와 꿀의 잔잔한 향이 마음을 느긋하게 해 줘요.", "#b9a3dc", "#fbf5e6", "#7a5bb0"]] },
+  { bg: "#d5e6bd", cakes: [
+    ["말차 케이크", "새잎이 돋는 5월처럼 산뜻하고 쌉싸름한 말차 맛이에요.", "#8fae5d", "#f7f6e4", "#d9475a"],
+    ["오렌지 케이크", "햇볕 좋은 5월 같은 상큼하고 달콤한 오렌지 맛이에요.", "#ffab4a", "#fff5e4", "#f0731a"],
+    ["장미 라이치 케이크", "장미 향과 라이치가 어우러져 5월의 정원을 닮았어요.", "#f3a9b9", "#fff4f5", "#cf3560"],
+    ["바닐라 케이크", "바닐라 향 하나로 충분한, 누구나 좋아하는 기본 맛이에요.", "#f8e3ae", "#fffaf0", "#e0354b"]] },
+  { bg: "#f2c3c0", cakes: [
+    ["체리 초콜릿 케이크", "초여름에 익는 체리를 초콜릿 시트 사이에 듬뿍 넣었어요.", "#5b322b", "#fff6f2", "#b3132f"],
+    ["매실 케이크", "6월에 나는 매실의 새콤함이 입맛을 돋워 줘요.", "#c3cf6a", "#fbfbe6", "#8da63a"],
+    ["산딸기 케이크", "초여름 산딸기의 새콤한 맛이 크림과 잘 어울려요.", "#f2869a", "#fff1f3", "#cf1f45"],
+    ["살구 케이크", "보드라운 살구로 달콤새콤한 균형을 맞췄어요.", "#ffb873", "#fff4e5", "#f08a34"]] },
+  { bg: "#ffe39a", cakes: [
+    ["망고 생크림 케이크", "한여름 햇살 같은 망고와 시원한 생크림의 조합이에요.", "#ffc244", "#fffaf0", "#f58a12"],
+    ["블루베리 케이크", "제철 블루베리가 톡톡 터지는 여름 케이크예요.", "#8a86cf", "#f3f1ff", "#3f3f93"],
+    ["코코넛 파인애플 케이크", "휴양지에 온 듯한 코코넛과 파인애플 맛이에요.", "#f6cf3f", "#ffffff", "#e59a12"],
+    ["수박 케이크", "붉은 수박 색을 담아 보기만 해도 시원해요.", "#5aa45e", "#ffd7d9", "#e8394d"]] },
+  { bg: "#ffd8c2", cakes: [
+    ["복숭아 케이크", "8월에 가장 맛있는 복숭아로 만든 촉촉하고 향긋한 케이크예요.", "#ffb891", "#fff5ee", "#f27d72"],
+    ["옥수수 케이크", "여름 옥수수의 구수하고 달큰한 맛이 은근히 끌려요.", "#f7ce4d", "#fff9e0", "#e8a81a"],
+    ["청포도 케이크", "알알이 싱그러운 청포도로 더위를 식혀 줘요.", "#b9d57a", "#f8fce9", "#7fae35"],
+    ["민트초코 케이크", "시원한 민트와 초콜릿 덕분에 한여름에도 개운해요.", "#8fd8c1", "#eafaf4", "#4a281c"]] },
+  { bg: "#e6cfe0", cakes: [
+    ["무화과 크림치즈 케이크", "초가을에 달게 익은 무화과와 담백한 크림치즈가 만났어요.", "#e3c9b5", "#fdf6ec", "#7c3a66"],
+    ["포도 케이크", "진한 보랏빛 포도로 가을의 시작을 알려요.", "#8e6bb0", "#f4ebfa", "#53307d"],
+    ["솔티드 캐러멜 케이크", "달콤함 끝에 짭짤함이 남아 자꾸 손이 가요.", "#d08c43", "#f7dcae", "#8a4d1c"],
+    ["배 생강 케이크", "시원한 배에 생강 향을 살짝 더해 깔끔해요.", "#e9d99a", "#fdfaea", "#b79a3a"]] },
+  { bg: "#f0d3a8", cakes: [
+    ["밤 크림 케이크", "포슬포슬한 밤 크림이 깊어 가는 10월을 닮았어요.", "#b98253", "#f1dcb9", "#6e3f22"],
+    ["단호박 케이크", "노랗게 익은 단호박으로 부드럽고 속이 편한 맛이에요.", "#ef9a35", "#fff0cf", "#c8621a"],
+    ["사과 시나몬 케이크", "졸인 사과와 계피 향이 가을 오후를 따뜻하게 해요.", "#cf9157", "#fdf0dc", "#c9342f"],
+    ["홍시 케이크", "잘 익은 홍시의 진한 단맛을 크림에 녹였어요.", "#f0703a", "#ffe6d2", "#d44d1c"]] },
+  { bg: "#e9d3e2", cakes: [
+    ["고구마 케이크", "쌀쌀한 11월에는 부드럽고 포근한 고구마 무스가 좋아요.", "#f0c25a", "#fdf0c8", "#83406f"],
+    ["모카 케이크", "커피와 초콜릿 향이 늦가을 분위기를 살려 줘요.", "#8a5f45", "#e8d2b8", "#4a2c1c"],
+    ["피칸 메이플 케이크", "메이플 시럽을 머금은 피칸이 고소하고 달콤해요.", "#c47e3e", "#f6e0bb", "#7b4520"],
+    ["밀크티 케이크", "따뜻한 밀크티 한 잔을 그대로 옮긴 부드러운 맛이에요.", "#c9a07a", "#f8ebda", "#8b5c3a"]] },
+  { bg: "#c9e0d2", cakes: [
+    ["레드벨벳 케이크", "붉은 시트와 새하얀 크림이 연말 분위기를 그대로 담았어요.", "#b3202f", "#ffffff", "#c9283a"],
+    ["진저브레드 케이크", "생강과 향신료 향이 겨울 축제처럼 설레게 해요.", "#a9622f", "#fff8ee", "#c9283a"],
+    ["뱅쇼 케이크", "와인에 과일을 졸인 뱅쇼의 맛을 무알코올로 담았어요.", "#7d2440", "#f7d9df", "#e08a2b"],
+    ["피스타치오 케이크", "고소한 피스타치오가 연말 식탁에 특별함을 더해요.", "#a3bf74", "#f8f8e8", "#c9283a"]] }
+];
+// 태어난 일 → 장식 (1~10일, 11~20일, 21~31일)
+const TOPPINGS = ["동글동글한 열매 장식", "봉긋한 크림 장식", "반짝이는 초콜릿 구슬"];
+// 연 + 월 + 일을 더해 12로 나눈 나머지 → 모양. [설명, 케이크 이름 만드는 법]
+const SHAPES = [
+  ["클래식한 1단", n => `클래식 ${n} 케이크`],
+  ["키가 큰 1단", n => `키 큰 ${n} 케이크`],
+  ["사이좋은 2단", n => `2단 ${n} 케이크`],
+  ["둥근 돔", n => `돔 모양 ${n} 케이크`],
+  ["축하 느낌 가득한 3단", n => `3단 ${n} 케이크`],
+  ["사랑스러운 하트", n => `하트 모양 ${n} 케이크`],
+  ["반듯한 네모", n => `네모난 ${n} 케이크`],
+  ["가운데가 뚫린 링", n => `링 모양 ${n} 케이크`],
+  ["돌돌 만 롤케이크", n => `${n} 롤케이크`],
+  ["한 조각", n => `${n} 조각 케이크`],
+  ["혼자 먹기 좋은 컵케이크", n => `${n} 컵케이크`],
+  ["반짝이는 별", n => `별 모양 ${n} 케이크`]
+];
+
+const $ = id => document.getElementById(id);
+
+function recommend(y, m, d) {
+  const month = MONTHS[m - 1];
+  const [name, desc, side, icing, fruit] = month.cakes[(d - 1) % 4];
+  return { cake: { name, desc, side, icing, fruit, bg: month.bg }, topping: Math.min(2, Math.floor((d - 1) / 10)), shape: (y + m + d) % 12 };
+}
+
+function drawTopping(x, y, type, c) {
+  if (type === 0) return `<path d="M${x} ${y - 14}q2 -8 9 -9" fill="none" stroke="#4c7a3d" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y - 7}" r="10" fill="${c.fruit}"/><circle cx="${x - 3}" cy="${y - 11}" r="2.5" fill="#fff" opacity=".7"/>`;
+  if (type === 1) return `<g fill="${c.icing}" stroke="${c.side}" stroke-width="1.5"><ellipse cx="${x}" cy="${y}" rx="13" ry="6"/><ellipse cx="${x}" cy="${y - 6}" rx="9" ry="5"/><path d="M${x - 5} ${y - 9}Q${x} ${y - 13} ${x + 1} ${y - 20}Q${x + 6} ${y - 13} ${x + 5} ${y - 9}Z"/></g>`;
+  return `<circle cx="${x}" cy="${y - 5}" r="7" fill="#4a281c"/><circle cx="${x - 2}" cy="${y - 7.5}" r="2" fill="#f3d9a4"/><circle cx="${x + 11}" cy="${y - 1}" r="4" fill="#d9a441"/>`;
+}
+function drawTier(w, y, h, c, type, withTopping) {
+  const cx = 160, r = w / 2, ry = w * 0.11, x = cx - r;
+  let s = `<path d="M${x} ${y}V${y + h}A${r} ${ry} 0 0 0 ${x + w} ${y + h}V${y}Z" fill="${c.side}"/>`;
+  const n = Math.round(w / 18), gap = w / n;
+  for (let i = 0; i < n; i++) {
+    const px = x + gap * (i + .5), t = (px - cx) / r;
+    const py = y + ry * Math.sqrt(1 - t * t);
+    s += `<path d="M${px} ${y}V${py + 5 + (i * 7 % 4) * 4}" stroke="${c.icing}" stroke-width="${gap + 1}" stroke-linecap="round"/>`;
+  }
+  s += `<ellipse cx="${cx}" cy="${y}" rx="${r}" ry="${ry}" fill="${c.icing}"/><ellipse cx="${cx}" cy="${y}" rx="${r - 5}" ry="${ry - 3}" fill="none" stroke="${c.side}" stroke-width="1.5" opacity=".5"/>`;
+  if (withTopping) {
+    const count = w > 150 ? 9 : w > 100 ? 6 : 4, pts = [];
+    for (let i = 0; i < count; i++) {
+      const a = Math.PI * 2 * i / count + Math.PI / 2;
+      pts.push([cx + Math.cos(a) * r * .74, y + Math.sin(a) * ry * .62]);
+    }
+    s += pts.sort((a, b) => a[1] - b[1]).map(p => drawTopping(p[0], p[1], type, c)).join("");
+  }
+  return s;
+}
+// 위에서 비스듬히 본 케이크: 윗면 윤곽을 h만큼 아래로 늘려 입체로 그림
+function drawBlock(outline, h, c, type, spots, hole) {
+  const pts = [];
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 13));
+    for (let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]);
+  });
+  const path = list => "M" + list.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z";
+  let faces = "", drips = "";
+  outline.map((p, i) => [p, outline[(i + 1) % outline.length]])
+    .filter(([p, q]) => q[0] < p[0]) // 앞쪽을 향한 면만
+    .sort((a, b) => a[0][1] + a[1][1] - b[0][1] - b[1][1])
+    .forEach(([p, q]) => {
+      const d = path([p, q, [q[0], q[1] + h], [p[0], p[1] + h]]);
+      const shade = Math.max(0, (p[1] - q[1]) / Math.hypot(q[0] - p[0], q[1] - p[1])) * .16;
+      faces += `<path d="${d}" fill="${c.side}" stroke="${c.side}"/><path d="${d}" fill="#1c1020" opacity="${shade.toFixed(3)}"/>`;
+    });
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    if (q[0] < p[0] - 1) drips += `<path d="M${p[0]} ${p[1]}v${6 + (i * 7 % 4) * 4}" stroke="${c.icing}" stroke-width="13" stroke-linecap="round"/>`;
+  });
+  let s = faces + drips + `<path d="${path(outline)}" fill="${c.icing}" stroke="${c.icing}" stroke-width="9" stroke-linejoin="round"/><path d="${path(outline)}" fill="none" stroke="${c.side}" stroke-width="1.5" stroke-linejoin="round" opacity=".55"/>`;
+  if (hole) s += `<ellipse cx="160" cy="${hole}" rx="33" ry="14" fill="${c.side}"/><path d="M127 ${hole}A33 14 0 0 1 193 ${hole}A33 9 0 0 0 127 ${hole}Z" fill="#1c1020" opacity=".3"/>`;
+  return s + spots.sort((a, b) => a[1] - b[1]).map(p => drawTopping(p[0], p[1], type, c)).join("");
+}
+// 중심(160, cy)에서 각도별 거리 radius(i)만큼 떨어진 점들
+function ring(n, cy, start, radius) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = start + Math.PI * 2 * i / n, r = radius(i);
+    return [160 + Math.cos(a) * r, cy + Math.sin(a) * r * .42];
+  });
+}
+function heart(n, cy, size) {
+  return Array.from({ length: n }, (_, i) => {
+    const t = Math.PI * 2 * i / n;
+    return [160 + 6.2 * size * 16 * Math.sin(t) ** 3, cy - 2.7 * size * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))];
+  });
+}
+function drawRoll(c, type) {
+  let spiral = "";
+  for (let i = 0; i <= 70; i++) {
+    const a = i / 70 * Math.PI * 5, k = 1 - i / 76;
+    spiral += `${i ? "L" : "M"}${(94 + Math.cos(a) * 30 * k).toFixed(1)} ${(158 + Math.sin(a) * 42 * k).toFixed(1)}`;
+  }
+  return `<path d="M94 108H234A30 50 0 0 1 234 208H94Z" fill="${c.side}"/>
+    <path d="M94 108H234Q256 111 262 140Q252 158 242 142Q230 126 220 146Q208 164 196 144Q184 126 172 142Q160 158 148 140Q138 128 126 144L94 150Z" fill="${c.icing}"/>
+    <ellipse cx="94" cy="158" rx="36" ry="50" fill="${c.icing}" stroke="${c.side}" stroke-width="5"/>
+    <path d="${spiral}" fill="none" stroke="${c.side}" stroke-width="7" stroke-linecap="round"/>`
+    + [128, 160, 192, 224].map(x => drawTopping(x, 114, type, c)).join("");
+}
+function drawSlice(c, type) {
+  const band = (from, to, fill) => `<path d="M58 ${142 + from}L222 ${158 + from}V${158 + to}L58 ${142 + to}Z" fill="${fill}"/>`;
+  return `<path d="M222 158L264 108V176L222 226Z" fill="${c.icing}"/><path d="M222 158L264 108V176L222 226Z" fill="#1c1020" opacity=".1"/>`
+    + band(0, 68, c.side) + band(0, 8, c.icing) + band(24, 32, c.icing) + band(47, 55, c.icing)
+    + `<path d="M58 142L222 158L264 108Z" fill="${c.icing}" stroke="${c.side}" stroke-width="1.5" stroke-linejoin="round"/>`
+    + [[232, 122], [194, 134], [216, 146]].map(p => drawTopping(p[0], p[1], type, c)).join("");
+}
+function drawCupcake(c, type) {
+  let s = `<path d="M100 138H220L200 214Q160 224 120 214Z" fill="${c.side}"/>`;
+  for (let i = 1; i < 7; i++) s += `<path d="M${100 + i * 120 / 7} 140L${120 + i * 80 / 7} ${216 + (i > 1 && i < 6 ? 2 : 0)}" stroke="${c.icing}" stroke-width="3" opacity=".75"/>`;
+  for (const [y, w, h] of [[138, 70, 19], [115, 55, 18], [93, 38, 16], [75, 20, 12]]) s += `<ellipse cx="160" cy="${y}" rx="${w}" ry="${h}" fill="${c.icing}" stroke="${c.side}" stroke-width="2"/>`;
+  return s + [[160, 68], [122, 118], [198, 118], [160, 136]].map(p => drawTopping(p[0], p[1], type, c)).join("");
+}
+function drawCake({ cake: c, topping, shape }) {
+  const tilted = [5, 6, 7, 9, 11].includes(shape); // 윗면이 보이는 모양은 접시도 비스듬히
+  const [py, ph] = tilted ? [184, 58] : [218, 22];
+  let s = `<ellipse cx="160" cy="${py + 8}" rx="138" ry="${ph}" fill="#1c2541" opacity=".16"/><ellipse cx="160" cy="${py}" rx="136" ry="${ph}" fill="#fff"/><ellipse cx="160" cy="${py - 1}" rx="118" ry="${ph * .8}" fill="#e8ebf2"/>`;
+  if (shape === 0) s += drawTier(200, 128, 78, c, topping, true);
+  if (shape === 1) s += drawTier(160, 72, 134, c, topping, true);
+  if (shape === 2) s += drawTier(204, 142, 64, c, topping, false) + drawTier(124, 78, 60, c, topping, true);
+  if (shape === 3) {
+    s += `<path d="M62 204A98 138 0 0 1 258 204A98 20 0 0 1 62 204Z" fill="${c.side}"/>`;
+    s += `<path d="M75 136A98 138 0 0 1 245 136Q236 164 224 141Q212 122 199 150Q187 178 174 150Q161 126 148 152Q135 176 122 148Q110 126 98 146Q84 164 75 136Z" fill="${c.icing}"/>`;
+    for (const deg of [-42, 42, -21, 21, 0]) {
+      const a = deg * Math.PI / 180;
+      s += drawTopping(160 + Math.sin(a) * 92, 204 - Math.cos(a) * 132, topping, c);
+    }
+  }
+  if (shape === 4) s += drawTier(214, 162, 44, c, topping, false) + drawTier(150, 114, 48, c, topping, false) + drawTier(90, 68, 46, c, topping, true);
+  if (shape === 5) s += drawBlock(heart(60, 122, 1), 54, c, topping, heart(11, 122, .68));
+  if (shape === 6) s += drawBlock(ring(4, 126, .45, () => 116), 54, c, topping, [...ring(4, 126, .45, () => 78), ...ring(4, 126, .45 + Math.PI / 4, () => 56)]);
+  if (shape === 7) s += drawBlock(ring(48, 128, 0, () => 102), 52, c, topping, ring(9, 128, Math.PI / 2, () => 70), 128);
+  if (shape === 8) s += drawRoll(c, topping);
+  if (shape === 9) s += drawSlice(c, topping);
+  if (shape === 10) s += drawCupcake(c, topping);
+  if (shape === 11) s += drawBlock(ring(10, 128, -Math.PI / 2, i => i % 2 ? 62 : 116), 50, c, topping, [...ring(5, 128, -Math.PI / 2, () => 76), [160, 132]]);
+  return `<svg viewBox="10 22 300 230" role="img" aria-label="${c.name} 그림">${s}</svg>`;
+}
+
+// 첫 화면의 파티 그림
+function drawParty() {
+  const balloon = (x, y, color, late) => `<g class="float${late ? " late" : ""}"><path d="M${x} ${y + 30}q-7 28 3 52t-2 60" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M${x - 6} ${y + 37}L${x} ${y + 27}L${x + 6} ${y + 37}Z" fill="${color}" stroke="${color}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${x}" cy="${y}" rx="25" ry="30" fill="${color}"/><ellipse cx="${x - 9}" cy="${y - 12}" rx="5" ry="8" fill="#fff" opacity=".7" transform="rotate(25 ${x - 9} ${y - 12})"/></g>`;
+  const gift = (x, y, w, h, box, ribbon) => `<ellipse cx="${x + w / 2}" cy="${y + h}" rx="${w / 2 + 5}" ry="6" fill="#43264f" opacity=".12"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${box}"/><rect x="${x + w / 2 - 5}" y="${y}" width="10" height="${h}" fill="${ribbon}"/><rect x="${x - 4}" y="${y - 6}" width="${w + 8}" height="15" rx="5" fill="${box}"/><rect x="${x - 4}" y="${y + 5}" width="${w + 8}" height="4" fill="#43264f" opacity=".08"/><rect x="${x + w / 2 - 5}" y="${y - 6}" width="10" height="15" fill="${ribbon}"/><path d="M${x + w / 2} ${y - 7}q-20 -18 -20 -4q0 8 20 4q20 4 20 -4q0 -14 -20 4Z" fill="${ribbon}" stroke="${ribbon}" stroke-width="3" stroke-linejoin="round"/>`;
+  const candle = (x, y, color) => `<rect x="${x - 4}" y="${y - 30}" width="8" height="32" rx="3" fill="${color}"/><path d="M${x - 4} ${y - 16}l8 -6M${x - 4} ${y - 5}l8 -6" stroke="#fff" stroke-width="3"/><g class="flame"><path d="M${x} ${y - 50}q9 11 0 18q-9 -7 0 -18Z" fill="#ffb13d"/><path d="M${x} ${y - 42}q4 6 0 9q-4 -3 0 -9Z" fill="#fff1b0"/></g>`;
+  const bottom = { side: "#ffb3cb", icing: "#fffafc", fruit: "#f2557f" }, top = { side: "#b5e8d6", icing: "#fffafc", fruit: "#f2557f" };
+  const berries = [[62, 142], [80, 150], [240, 150], [258, 142]].map(p => drawTopping(p[0], p[1], 0, bottom)).join("");
+  return `<svg viewBox="0 0 360 272" role="img" aria-label="풍선과 선물 사이에 촛불을 켠 생일 케이크가 놓인 그림">
+    ${balloon(76, 62, "#c9b6f5", 1)}${balloon(32, 92, "#ffd98a")}${balloon(288, 58, "#9fd8f5")}${balloon(330, 96, "#ff9dbb", 1)}
+    ${gift(6, 206, 52, 44, "#a9e3cf", "#fff")}${gift(304, 200, 50, 50, "#ffe08a", "#ff8fb1")}
+    <g transform="translate(20 0)">
+      <ellipse cx="160" cy="260" rx="62" ry="8" fill="#43264f" opacity=".12"/>
+      <path d="M142 228h36q-2 18 16 30q-34 8 -68 0q18 -12 16 -30Z" fill="#a9d8f3"/>
+      <ellipse cx="160" cy="221" rx="122" ry="23" fill="#8fc6e8"/><ellipse cx="160" cy="215" rx="122" ry="23" fill="#c9e8fa"/>
+      ${drawTier(200, 128, 78, bottom, 0, false)}${berries}${drawTier(120, 82, 48, top, 0, false)}
+      ${candle(130, 82, "#c9a9f5")}${candle(190, 82, "#ffc95c")}${candle(160, 88, "#ff8fb1")}
+      <g fill="#6b3b57"><circle cx="138" cy="191" r="4.5"/><circle cx="182" cy="191" r="4.5"/></g>
+      <path d="M152 193q8 9 16 0" fill="none" stroke="#6b3b57" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="124" cy="199" rx="8" ry="5" fill="#ff7fa6" opacity=".75"/><ellipse cx="196" cy="199" rx="8" ry="5" fill="#ff7fa6" opacity=".75"/>
+    </g></svg>`;
+}
+$("scene").innerHTML = drawParty();
+
+// "20000305"와 "2000.3.5" 두 형식을 모두 읽음
+function readDate(text) {
+  const parts = text.trim().match(/^(\d{4})(\d{2})(\d{2})$/) || text.trim().match(/^(\d{4})[.\-\/ ]+(\d{1,2})[.\-\/ ]+(\d{1,2})$/);
+  if (!parts) return { error: "생년월일을 20000305처럼 숫자 8자리로 입력해 주세요." };
+  const [y, m, d] = parts.slice(1).map(Number);
+  if (y < 1900) return { error: "1900년 이후 날짜를 입력해 주세요." };
+  if (m < 1 || m > 12 || d < 1 || d > new Date(y, m, 0).getDate()) return { error: "달력에 없는 날짜예요. 다시 확인해 주세요." };
+  if (new Date(y, m - 1, d) > new Date()) return { error: "오늘이나 오늘 이전 날짜를 입력해 주세요." };
+  return { y, m, d };
+}
+
+function showResult() {
+  const { y, m, d, error } = readDate($("birth").value);
+  $("error").textContent = error || "";
+  if (error) return;
+
+  const r = recommend(y, m, d);
+  const flavor = r.cake.name.replace(/ 케이크$/, ""), [shapeText, fullName] = SHAPES[r.shape];
+  $("cake").innerHTML = drawCake(r);
+  $("date").textContent = `${y}년 ${m}월 ${d}일생에게 추천해요`;
+  $("name").textContent = fullName(flavor);
+  $("desc").textContent = r.cake.desc;
+  $("flavor").textContent = `${m}월 ${d}일생 · ${flavor}`;
+  $("topping").textContent = `${d}일생 · ${TOPPINGS[r.topping]}`;
+  $("shape").textContent = shapeText;
+  document.body.style.setProperty("--bg", r.cake.bg);
+  $("birth").blur(); // 휴대폰 키보드 닫기
+  document.body.classList.remove("party");
+  $("intro").hidden = $("start").hidden = true;
+  $("result").hidden = false;
+  $("name").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function showStart() {
+  $("result").hidden = true;
+  document.body.classList.add("party");
+  $("intro").hidden = $("start").hidden = false;
+  document.body.style.removeProperty("--bg");
+  $("birth").value = "";
+  window.scrollTo(0, 0);
+  document.querySelector("h1").focus({ preventScroll: true });
+}
+
+$("go").addEventListener("click", showResult);
+$("back").addEventListener("click", showStart);
+$("birth").addEventListener("keydown", e => { if (e.key === "Enter") showResult(); });
+// 숫자 8자리를 다 치면 버튼을 누르지 않아도 결과 화면으로 이동
+$("birth").addEventListener("input", () => {
+  $("error").textContent = "";
+  if (/^\d{8}$/.test($("birth").value)) showResult();
+});
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
