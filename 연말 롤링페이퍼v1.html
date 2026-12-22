@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연말 롤링페이퍼</title>
+<style>
+:root{
+  --bg:#e4ecef; --ink:#1d2b33; --soft:#51626c; --line:#b9c8ce; --sheet:#fbfdfd;
+  --tangerine:#f7963a; --tangerine-deep:#a84a00; --leaf:#24604a; --error:#a32020;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);
+  font:17px/1.6 "Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  word-break:keep-all;overflow-wrap:anywhere}
+#app{max-width:680px;margin:0 auto;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1{font-size:clamp(1.75rem,7.5vw,2.5rem);line-height:1.25;letter-spacing:-.03em;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h1:focus{outline:none}
+p{margin:0}
+.lead{color:var(--soft);margin-bottom:28px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+
+.fruit{display:block;width:84px;height:80px;margin:20px 0 18px}
+.back{background:none;border:0;padding:10px 12px 10px 0;margin-bottom:12px;min-height:44px;color:var(--leaf);font-weight:700}
+
+.btn{display:block;width:100%;min-height:56px;padding:12px 20px;border-radius:14px;border:2px solid var(--ink);
+  background:transparent;font-weight:700;text-align:center}
+.btn.main{background:var(--tangerine);border-color:var(--tangerine)}
+.btn:active{transform:translateY(1px)}
+.stack{display:grid;gap:12px}
+.plain{background:none;border:0;min-height:44px;padding:8px 0;color:var(--leaf);font-weight:700;text-decoration:underline;text-underline-offset:4px;justify-self:center}
+
+form{display:grid;gap:24px}
+label,legend{display:block;font-weight:700;margin-bottom:8px;padding:0}
+input[type=text],textarea{width:100%;background:var(--sheet);border:2px solid var(--line);border-radius:12px;padding:13px 15px}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--leaf)}
+::placeholder{color:#6c7c85;opacity:1}
+[aria-invalid=true]{border-color:var(--error)!important}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.swatch{position:relative;margin:0;font-weight:500;font-size:.9rem;text-align:center;cursor:pointer}
+.swatch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.swatch i{display:block;height:64px;border-radius:6px;background:var(--paper);border:2px solid transparent;margin-bottom:6px}
+.swatch input:checked+i{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--sheet)}
+.swatch input:checked~span{font-weight:800}
+.swatch input:focus-visible+i{outline:3px solid var(--leaf);outline-offset:3px}
+.err{color:var(--error);font-weight:600;font-size:.95rem;margin-top:8px}
+.count{color:var(--soft);font-size:.9rem;text-align:right;margin-top:6px;font-variant-numeric:tabular-nums}
+.count.over{color:var(--error);font-weight:700}
+.exists{background:var(--sheet);border-radius:14px;padding:18px;display:grid;gap:12px}
+
+.p0{--paper:#ffd3a3}.p1{--paper:#f6fafb}.p2{--paper:#bcdcc6}.p3{--paper:#f5bfc4}
+
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.person{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;padding:14px 18px;
+  text-align:left;background:var(--paper);border:0;border-radius:6px;box-shadow:0 1px 3px #1d2b3326}
+.person b{font-size:1.15rem;min-width:0}
+.person span{flex:none;font-size:.92rem;font-weight:600}
+.person:hover{box-shadow:0 3px 10px #1d2b3333}
+
+.page{background:var(--paper);border-radius:6px;box-shadow:0 2px 12px #1d2b332b;padding:24px 18px;margin-top:24px}
+.write{padding:18px}
+.write textarea{display:block;border:0;border-radius:4px;min-height:220px;resize:vertical;line-height:1.75}
+.write textarea:focus{outline:3px solid var(--leaf)}
+.notes{list-style:none;margin:0;padding:0;columns:2 230px;column-gap:16px}
+.note{break-inside:avoid;padding-bottom:18px}
+.note>div{background:#fff;border-radius:3px;padding:18px 16px 14px;box-shadow:0 1px 4px #1d2b3330;transform:rotate(var(--r))}
+.note p{white-space:pre-wrap}
+.note footer{margin-top:14px;color:var(--soft);font-size:.92rem;font-weight:700;text-align:right}
+.empty{padding:36px 8px;text-align:center}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);
+  background:var(--ink);color:#fff;padding:13px 20px;border-radius:12px;font-weight:600;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#toast.on{opacity:1;visibility:visible}
+@media (max-width:359px){.swatches{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>이 앱을 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+
+<script>
+(function () {
+'use strict';
+var KEY = 'rolling-paper-v1', NAME_MAX = 12, TEXT_MAX = 500;
+var COLORS = ['귤', '눈', '솔잎', '동백'];
+var app = document.getElementById('app'), toastEl = document.getElementById('toast'), toastTimer;
+var memory = null;      // 저장소를 못 쓰는 브라우저에서만 사용
+var drafts = {};        // 뒤로 갔다 와도 쓰던 글 유지
+
+/* ---------- 저장 ---------- */
+function load() {
+  if (memory) return memory;
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); }
+  catch (e) { /* 읽을 수 없으면 빈 상태로 시작 */ }
+  if (!d || !Array.isArray(d.papers)) d = { me: null, papers: [] };
+  return d;
+}
+function save(d) {
+  if (memory) return true;
+  try { localStorage.setItem(KEY, JSON.stringify(d)); return true; }
+  catch (e) { return false; }
+}
+try { localStorage.setItem(KEY + '-test', '1'); localStorage.removeItem(KEY + '-test'); }
+catch (e) { if (!e || e.name !== 'QuotaExceededError') memory = { me: null, papers: [] }; }
+
+function find(d, id) { return d.papers.filter(function (p) { return p.id === id; })[0]; }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function clean(s) { return s.normalize('NFC').trim(); }
+function len(s) { return Array.from(s).length; }
+
+/* ---------- 화면 도구 (사용자 글은 항상 글자로만 넣음) ---------- */
+function el(tag, props) {
+  var n = document.createElement(tag), kids = [].slice.call(arguments, 2);
+  Object.keys(props || {}).forEach(function (k) {
+    if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), props[k]);
+    else n.setAttribute(k, props[k]);
+  });
+  kids.forEach(function (c) { if (c != null) n.append(c); });
+  return n;
+}
+function button(text, cls, fn) { return el('button', { type: 'button', class: cls, onclick: fn }, text); }
+function heading(t) { return el('h1', { tabindex: '-1' }, t); }
+function back(text, to) { return button('← ' + text, 'back', function () { go(to); }); }
+function toast(t) {
+  toastEl.textContent = t; toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 3500);
+}
+function fail(input, err, text) {
+  err.textContent = text; err.hidden = !text;
+  if (text) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+  else input.removeAttribute('aria-invalid');
+}
+function fruit() {
+  var t = document.createElement('template');
+  t.innerHTML = '<svg class="fruit" viewBox="0 0 84 80" aria-hidden="true"><ellipse cx="40" cy="48" rx="37" ry="30" fill="#f7963a"/><path d="M12 42c3-9 10-14 18-16" fill="none" stroke="#ffd3a3" stroke-width="5" stroke-linecap="round"/><path d="M40 24c0-7 2-12 6-16" fill="none" stroke="#24604a" stroke-width="4" stroke-linecap="round"/><path d="M43 20C50 6 66 4 78 11 70 24 55 28 43 20Z" fill="#24604a"/></svg>';
+  return t.content.firstChild;
+}
+// 미리보기처럼 제한된 화면에서도 동작하도록 주소 이동과 폼 제출에 기대지 않음
+var route = 'home';
+try { if (history.state && history.state.route) route = history.state.route; } catch (e) {}
+function go(to) {
+  if (to !== route) {
+    route = to;
+    try { history.pushState({ route: to }, ''); } catch (e) {}
+  }
+  render();
+}
+function formOf(run) {
+  var f = el('form', { novalidate: '', onsubmit: function (e) { e.preventDefault(); },
+    onkeydown: function (e) {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.matches('input')) { e.preventDefault(); run(); }
+    } });
+  f.append.apply(f, [].slice.call(arguments, 1));
+  return f;
+}
+
+/* ---------- 1. 첫 화면 / 만들기 ---------- */
+function homeView() {
+  var d = load(), me = find(d, d.me);
+  if (!me) return createView(d);
+  return [
+    fruit(),
+    heading(me.name + '님의 롤링페이퍼'),
+    el('p', { class: 'lead' }, me.notes.length ? '지금까지 글 ' + me.notes.length + '개를 받았어요.' : '아직 받은 글이 없어요.'),
+    el('div', { class: 'stack' },
+      button('다른 사람에게 쓰기', 'btn main', function () { go('people'); }),
+      button('나의 롤링페이퍼 보기', 'btn', function () { go('mine'); }),
+      button('내가 ' + me.name + '님이 아니에요', 'plain', leave))
+  ];
+}
+function leave() {
+  var d = load(); d.me = null;
+  if (!save(d)) return toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+  go('home');
+}
+function createView(d) {
+  var err = el('p', { class: 'err', id: 'name-err', role: 'alert', hidden: '' });
+  var name = el('input', { type: 'text', id: 'name', autocomplete: 'off', placeholder: '예: 김하늘', 'aria-describedby': 'name-err' });
+  var exists = el('div', { class: 'exists', hidden: '', role: 'group', 'aria-label': '이미 있는 이름' });
+  var swatches = el('div', { class: 'swatches' });
+  COLORS.forEach(function (c, i) {
+    var r = el('input', { type: 'radio', name: 'color', value: i });
+    r.checked = i === 0;
+    swatches.append(el('label', { class: 'swatch p' + i }, r, el('i'), el('span', {}, c)));
+  });
+  name.addEventListener('input', function () { fail(name, err, ''); exists.hidden = true; });
+
+  function submit() {
+    var v = clean(name.value).replace(/\s+/g, ' ');
+    if (!v) return fail(name, err, '이름을 입력해 주세요.');
+    if (len(v) > NAME_MAX) return fail(name, err, '이름은 ' + NAME_MAX + '자까지 쓸 수 있어요.');
+    var d = load(), same = d.papers.filter(function (p) { return p.name === v; })[0];
+    if (same) {
+      exists.replaceChildren(
+        el('p', {}, '‘' + v + '’ 롤링페이퍼가 이미 있어요. 본인이 만든 건가요?'),
+        button('네, 내 롤링페이퍼예요', 'btn main', function () { enter(load(), same.id); }),
+        button('아니요, 다른 이름으로 만들게요', 'btn', function () { exists.hidden = true; name.focus(); name.select(); }));
+      exists.hidden = false;
+      exists.querySelector('button').focus();
+      return;
+    }
+    var p = { id: newId(), name: v, color: Number(swatches.querySelector('input:checked').value), notes: [] };
+    d.papers.push(p);
+    enter(d, p.id, '롤링페이퍼를 만들었어요.');
+  }
+  var form = formOf(submit,
+    el('div', {}, el('label', { for: 'name' }, '이름'), name, err),
+    el('fieldset', {}, el('legend', {}, '페이지 색'), swatches),
+    exists,
+    el('div', { class: 'stack' },
+      button('내 롤링페이퍼 만들기', 'btn main', submit),
+      d.papers.length ? button('만들지 않고 글만 쓰러 가기', 'plain', function () { go('people'); }) : null));
+
+  return [fruit(), heading('올해가 가기 전에, 한마디씩'),
+    el('p', { class: 'lead' }, '내 롤링페이퍼를 만들고 서로에게 글을 남겨 보세요.'), form];
+}
+function enter(d, id, msg) {
+  d.me = id;
+  if (!save(d)) return toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.');
+  go('home');
+  if (msg) toast(msg);
+}
+
+/* ---------- 2. 사람 고르기 → 쓰기 ---------- */
+function peopleView() {
+  var d = load(), others = d.papers.filter(function (p) { return p.id !== d.me; });
+  var out = [back('처음으로', 'home'), heading('누구에게 쓸까요?')];
+  if (!others.length) {
+    out.push(el('p', { class: 'lead' }, '아직 다른 사람의 롤링페이퍼가 없어요. 함께할 사람에게 이 기기에서 만들어 달라고 해 주세요.'),
+      button('새 롤링페이퍼 만들기', 'btn main', leave));
+    return out;
+  }
+  var list = el('ul', { class: 'list' });
+  others.forEach(function (p) {
+    list.append(el('li', {}, el('button', { type: 'button', class: 'person p' + p.color, onclick: function () { go('write/' + p.id); } },
+      el('b', {}, p.name), el('span', {}, '글 ' + p.notes.length + '개'))));
+  });
+  out.push(el('p', { class: 'lead' }, '이름을 누르면 글을 쓸 수 있어요.'), list);
+  return out;
+}
+function writeView(id) {
+  var d = load(), p = find(d, id), me = find(d, d.me);
+  if (!p || p.id === d.me) return peopleView();
+  var draft = drafts[id] || { text: '', from: me ? me.name : '' };
+  var err = el('p', { class: 'err', id: 'text-err', role: 'alert', hidden: '' });
+  var ferr = el('p', { class: 'err', id: 'from-err', role: 'alert', hidden: '' });
+  var count = el('p', { class: 'count' });
+  var text = el('textarea', { id: 'text', placeholder: '고마웠던 일, 기억에 남는 순간, 새해 인사…', 'aria-describedby': 'text-err' });
+  var from = el('input', { type: 'text', id: 'from', autocomplete: 'off', placeholder: '비워 두면 익명으로 남아요', 'aria-describedby': 'from-err' });
+  text.value = draft.text; from.value = draft.from;
+  function sync() {
+    drafts[id] = { text: text.value, from: from.value };
+    var n = len(clean(text.value));
+    count.textContent = n + ' / ' + TEXT_MAX + '자';
+    count.classList.toggle('over', n > TEXT_MAX);
+  }
+  text.addEventListener('input', function () { fail(text, err, ''); sync(); });
+  from.addEventListener('input', function () { fail(from, ferr, ''); sync(); });
+  sync();
+  function submit() {
+      var t = clean(text.value), f = clean(from.value).replace(/\s+/g, ' ');
+      if (!t) return fail(text, err, '전할 글을 입력해 주세요.');
+      if (len(t) > TEXT_MAX) return fail(text, err, '글은 ' + TEXT_MAX + '자까지 쓸 수 있어요.');
+      if (len(f) > NAME_MAX) return fail(from, ferr, '이름은 ' + NAME_MAX + '자까지 쓸 수 있어요.');
+      var now = load(), target = find(now, id);
+      if (!target) return toast('이 롤링페이퍼를 찾을 수 없어요.');
+      target.notes.push({ text: t, from: f });
+      if (!save(now)) return toast('저장하지 못했어요. 쓰던 글은 그대로 있어요.');
+      delete drafts[id];
+      go('people');
+      toast(p.name + '님의 롤링페이퍼에 글을 남겼어요.');
+  }
+  return [back('목록으로', 'people'), heading(p.name + '님에게'),
+    formOf(submit,
+      el('div', { class: 'page write p' + p.color }, el('label', { for: 'text' }, '전할 글'), text, err, count),
+      el('div', {}, el('label', { for: 'from' }, '보내는 사람'), from, ferr),
+      button('글 남기기', 'btn main', submit))];
+}
+
+/* ---------- 3. 나의 롤링페이퍼 ---------- */
+function mineView() {
+  var d = load(), me = find(d, d.me);
+  if (!me) return createView(d);
+  var page = el('section', { class: 'page p' + me.color, 'aria-label': '받은 글' });
+  if (!me.notes.length) {
+    page.append(el('p', { class: 'empty' }, '아직 받은 글이 없어요. 누군가 글을 남기면 여기에 붙어요.'));
+  } else {
+    var ul = el('ul', { class: 'notes' });
+    me.notes.forEach(function (n, i) {
+      ul.append(el('li', { class: 'note', style: '--r:' + [-1.2, .8, -.5, 1.3][i % 4] + 'deg' },
+        el('div', {}, el('p', {}, n.text), el('footer', {}, n.from || '익명'))));
+    });
+    page.append(ul);
+  }
+  return [back('처음으로', 'home'), heading(me.name + '님이 받은 롤링페이퍼'),
+    el('p', {}, '글 ' + me.notes.length + '개'), page];
+}
+
+/* ---------- 화면 전환 ---------- */
+function render(first) {
+  var h = route, view;
+  if (h === 'people') view = peopleView();
+  else if (h === 'mine') view = mineView();
+  else if (h.indexOf('write/') === 0) view = writeView(h.slice(6));
+  else view = homeView();
+  app.replaceChildren.apply(app, view);
+  scrollTo(0, 0);
+  if (first !== true) app.querySelector('h1').focus({ preventScroll: true });
+}
+addEventListener('popstate', function (e) { route = (e.state && e.state.route) || 'home'; render(); });
+addEventListener('storage', function (e) {   // 다른 탭에서 바뀌면 반영 (입력 중인 화면은 유지)
+  if (e.key === KEY && !app.querySelector('form')) render(true);
+});
+render(true);
+if (memory) toast('이 브라우저에서는 저장이 안 돼요. 창을 닫으면 글이 사라져요.');
+})();
+</script>
+</body>
+</html>
